@@ -1,0 +1,26 @@
+name: Test Making Android native snapshot
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native/quic/**'
+      - '.github/workflows/android-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: native/quic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: native/quic/go.sum
+      - run: go mod verify
+      - run: go test ./... -count=1 -timeout=90s
+      - run: go vet ./...

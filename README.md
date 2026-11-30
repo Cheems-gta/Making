@@ -2,6 +2,12 @@
 
 Making is an independent Go networking-core project, designed to run without the Doreena GUI or Android runtime.
 
+## Android native engine — 2026-11-30 stable snapshot candidate
+
+The native Go source used by the Android Doreena rollback build is now available in [native/quic](native/quic/). This is distinct from the Windows standalone foundation below. Source base: Cheems-Core `148b1034255a4a097695baf6c173c1f545a51ae1`; integration patches: Cheems-Clash `ed2a86db83e54426b8e55f61d6d9bf17eff3c6bd` (the Android rollback workflow-only rebuild was `dbc51cb6`). The Android UI and experimental automatic recovery are not included. The Go module path is intentionally preserved for existing imports. The native TUN adapter requires the Android host integration and is not a standalone Windows VPN.
+
+Includes the existing transports, native tunnel counters, DNS cancellation and cache fixes, stream relay and UDP fixes, and the existing regression tests. See [provenance](native/quic/SNAPSHOT.md), the retained [GPL license](native/quic/COPYING) and [third-party notices](native/quic/THIRD_PARTY_NOTICES.md). Source sync is not a new device verification or a guarantee of network performance. TLS verification bypass is insecure; use trusted certificates and verified endpoints.
+
 ## Standalone v0.1 — foundation preview
 
 **This is a proof-of-concept TCP proxy runtime, not the full Android Making transport engine.**
