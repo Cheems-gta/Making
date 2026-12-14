@@ -34,7 +34,7 @@ func TunnelConnections() int64 { return currentTunnelMetrics.Load().active.Load(
 func TunnelDNSQueries() int64  { return currentTunnelMetrics.Load().dns.Load() }
 func TunnelLastError() string  { return currentTunnelMetrics.Load().diagnostic.Load().(string) }
 func (h *vpnFlowHandler) recordError(stage string, err error) {
-	if err == nil {
+	if err == nil || errors.Is(err, context.Canceled) || (h.ctx != nil && h.ctx.Err() != nil) {
 		return
 	}
 	reason := "节点或协议转发失败"
