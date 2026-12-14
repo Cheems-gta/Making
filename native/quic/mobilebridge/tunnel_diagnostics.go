@@ -45,7 +45,15 @@ func (h *vpnFlowHandler) recordError(stage string, err error) {
 		reason = "节点提前关闭连接"
 	}
 	// Do not expose credentials, query names, destinations or raw peer messages.
-	h.metricsOrCurrent().diagnostic.Store(stage + "：" + reason)
+	m := h.metricsOrCurrent()
+	const separator = "："
+	previous := m.diagnostic.Load().(string)
+	offset := len(stage) + len(separator)
+	// An identical message is already visible. Avoid allocating and boxing it again.
+	if len(previous) == offset+len(reason) && previous[:len(stage)] == stage && previous[len(stage):offset] == separator && previous[offset:] == reason {
+		return
+	}
+	m.diagnostic.Store(stage + separator + reason)
 }
 
 type countedWriter struct {

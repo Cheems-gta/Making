@@ -45,3 +45,35 @@ func TestTunnelDiagnosticsSanitizeActiveErrors(t *testing.T) {
 		t.Fatalf("unexpected EOF diagnostic: %q", got)
 	}
 }
+
+func TestTunnelDiagnosticsRepeatedError(t *testing.T) {
+	m := &tunnelMetrics{}
+	m.diagnostic.Store("")
+	h := &vpnFlowHandler{ctx: context.Background(), metrics: m}
+	for i := 0; i < 10; i++ {
+		h.recordError("TCP 建连", context.DeadlineExceeded)
+	}
+	if got := m.diagnostic.Load().(string); got != "TCP 建连：等待节点响应超时" {
+		t.Fatalf("repeated diagnostic: %q", got)
+	}
+	h.recordError("UDP 发送", context.DeadlineExceeded)
+	if got := m.diagnostic.Load().(string); got != "UDP 发送：等待节点响应超时" {
+		t.Fatalf("changed stage: %q", got)
+	}
+	h.recordError("UDP 发送", io.EOF)
+	if got := m.diagnostic.Load().(string); got != "UDP 发送：节点提前关闭连接" {
+		t.Fatalf("changed reason: %q", got)
+	}
+}
+
+func BenchmarkTunnelDiagnosticsRepeatedError(b *testing.B) {
+	m := &tunnelMetrics{}
+	m.diagnostic.Store("")
+	h := &vpnFlowHandler{ctx: context.Background(), metrics: m}
+	h.recordError("TCP 建连", context.DeadlineExceeded)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		h.recordError("TCP 建连", context.DeadlineExceeded)
+	}
+}
