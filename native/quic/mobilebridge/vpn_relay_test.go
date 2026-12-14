@@ -19,7 +19,7 @@ func TestRelayDelayedChunksAndCancellation(t *testing.T) {
  defer server.Close()
  _ = client.SetDeadline(time.Now().Add(3*time.Second))
  _ = server.SetDeadline(time.Now().Add(3*time.Second))
- h := &vpnFlowHandler{ctx:ctx, metrics:resetTunnelDiagnostics()}
+ h := &vpnFlowHandler{ctx:ctx, metrics:resetTunnelDiagnostics(), relayBuffers:newRelayBufferPool()}
  done := make(chan struct{})
  go func(){ defer close(done); h.relayTCP(local, remote) }()
  for _, chunk := range []string{"first", "second", "third"} {

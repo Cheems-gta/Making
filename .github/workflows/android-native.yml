@@ -25,4 +25,4 @@ jobs:
       - run: go test ./... -count=1 -timeout=90s
       - run: go vet ./...
       - run: |
-          go test ./mobilebridge -run '^$' -bench 'Benchmark(VirtualDNSClassification|TunnelDiagnosticsRepeatedError)$' -benchmem -benchtime=300ms -count=2
+          go test ./mobilebridge -run '^$' -bench 'Benchmark(VirtualDNSClassification|TunnelDiagnosticsRepeatedError|RelayCopy)$' -benchmem -benchtime=300ms -count=2

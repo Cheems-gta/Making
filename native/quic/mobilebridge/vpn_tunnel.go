@@ -70,7 +70,7 @@ func startTunnel(fd int64, automatic bool) error {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	metrics := resetTunnelDiagnostics()
-	handler := &vpnFlowHandler{tcp: current, udp: datagrams, dnsGate: make(chan struct{}, 32), metrics: metrics, ctx: ctx}
+	handler := &vpnFlowHandler{tcp: current, udp: datagrams, dnsGate: make(chan struct{}, 32), metrics: metrics, ctx: ctx, relayBuffers: newRelayBufferPool()}
 	if automatic {
 		handler.auto = &autoRouter{cache: make(map[netip.Addr]routeEntry)}
 	}
@@ -133,6 +133,7 @@ type vpnFlowHandler struct {
 	udp     udpBackend
 	dnsGate chan struct{}
 	metrics *tunnelMetrics
+	relayBuffers *relayBufferPool
 }
 
 var (
@@ -198,7 +199,7 @@ func (h *vpnFlowHandler) relayTCP(conn net.Conn, upstream io.ReadWriteCloser) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		if _, err := io.Copy(countedWriter{upstream, &metrics.up}, conn); err != nil {
+		if _, err := h.relayBuffers.copyStream(countedWriter{upstream, &metrics.up}, conn); err != nil {
 			if parent.Err() == nil && !errors.Is(err, net.ErrClosed) {
 				h.recordError("TCP 上行", err)
 			}
@@ -214,7 +215,7 @@ func (h *vpnFlowHandler) relayTCP(conn net.Conn, upstream io.ReadWriteCloser) {
 			}
 		}
 	}()
-	if _, err := io.Copy(countedWriter{conn, &metrics.down}, upstream); err != nil {
+	if _, err := h.relayBuffers.copyStream(countedWriter{conn, &metrics.down}, upstream); err != nil {
 		if parent.Err() == nil && !errors.Is(err, net.ErrClosed) {
 			h.recordError("TCP 下行", err)
 		}
