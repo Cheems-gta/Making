@@ -1,7 +1,7 @@
 name: Test Making Android native snapshot
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/native-diagnostics-cancellation']
     paths:
       - 'native/quic/**'
       - '.github/workflows/android-native.yml'
@@ -24,3 +24,6 @@ jobs:
       - run: go mod verify
       - run: go test ./... -count=1 -timeout=90s
       - run: go vet ./...
+      - run: go test ./mobilebridge -run '^
+ -bench 'Benchmark(VirtualDNSClassification|TunnelDiagnosticsRepeatedError)
+ -benchmem -benchtime=300ms -count=2

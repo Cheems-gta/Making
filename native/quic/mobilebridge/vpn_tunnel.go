@@ -56,7 +56,7 @@ func startTunnel(fd int64, automatic bool) error {
 		Name:   "cheems", FileDescriptor: owned, MTU: 1500,
 		Inet4Address: []netip.Prefix{netip.MustParsePrefix("10.77.0.1/30")},
 		Inet6Address: []netip.Prefix{netip.MustParsePrefix("fd77:77::1/126")},
-		DNSAddress:   []netip.Addr{netip.MustParseAddr("10.77.0.2"), netip.MustParseAddr("fd77:77::2")},
+		DNSAddress:   []netip.Addr{virtualDNS4, virtualDNS6},
 		DNSMode:      tun.DNSModeHijack, EXP_ExternalConfiguration: true,
 	}
 	device, err := tun.New(options)
@@ -135,8 +135,13 @@ type vpnFlowHandler struct {
 	metrics *tunnelMetrics
 }
 
+var (
+	virtualDNS4 = netip.MustParseAddr("10.77.0.2")
+	virtualDNS6 = netip.MustParseAddr("fd77:77::2")
+)
+
 func isVirtualDNS(destination netip.AddrPort) bool {
-	return destination.Port() == 53 && (destination.Addr().Unmap() == netip.MustParseAddr("10.77.0.2") || destination.Addr() == netip.MustParseAddr("fd77:77::2"))
+	return destination.Port() == 53 && (destination.Addr().Unmap() == virtualDNS4 || destination.Addr() == virtualDNS6)
 }
 func (h *vpnFlowHandler) JudgeFlow(protocol uint8, _ netip.AddrPort, destination netip.AddrPort, _ []byte) tun.FlowVerdict {
 	if protocol == 17 && isVirtualDNS(destination) {
